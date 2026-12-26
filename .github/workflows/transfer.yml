@@ -1,0 +1,50 @@
+name: Publish verified historical GENS line data
+on:
+  push:
+    branches: [transport-metrum-gens-vuk1-20261226]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: transport
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - name: Verify and apply exact source data delta
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C main rev-parse HEAD)" = "c3951db5c766992473bca2d9e2e73f4bfaad4dd4"
+          cat transport/archive-* > /tmp/metrum-data.tar.gz
+          (cd transport && sha256sum --check archive.sha256)
+          python - <<'PY2'
+          import hashlib,json,pathlib,shutil,tarfile
+          from pathlib import Path
+          archive=Path('/tmp/metrum-data.tar.gz')
+          manifest=json.load(open('transport/release-manifest.json'))
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['archiveSha256']
+          dest=Path('/tmp/metrum-release')
+          dest.mkdir()
+          with tarfile.open(archive,'r:gz') as t:
+              for m in t.getmembers():
+                  assert not m.name.startswith('/') and '..' not in pathlib.PurePosixPath(m.name).parts and (m.isfile() or m.isdir())
+              t.extractall(dest,filter='data')
+          actual={str(x.relative_to(dest)):x for x in dest.rglob('*') if x.is_file()}
+          expected={x['path']:x for x in manifest['files']}
+          assert set(actual)==set(expected)
+          assert all(x=='README.md' or x.startswith('data/') for x in actual)
+          assert not any('review-blank' in x or 'review-sample' in x for x in actual)
+          for key,f in actual.items():
+              b=f.read_bytes(); item=expected[key]
+              assert len(b)==item['bytes'] and hashlib.sha256(b).hexdigest()==item['sha256'],key
+              q=Path('main')/key; q.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(f,q)
+          print('Verified',len(actual),'files',sum(x['bytes'] for x in expected.values()),'bytes')
+          PY2
+          git -C main add -- data/
+          git -C main -c user.name='serbian-literature' -c user.email='serbian-literature@users.noreply.github.com' commit -m 'Add 160 Vuk 1891 GENS witnesses and 2379 source-aligned verse positions'
+          git -C main push origin HEAD:main
