@@ -1,0 +1,49 @@
+name: Transfer verified Metrum development preview
+on:
+  push:
+    branches: [transport-metrum-preview]
+permissions:
+  contents: write
+jobs:
+  transfer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: transport
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: main
+      - name: Verify and unpack exact development release
+        shell: bash
+        run: |
+          set -euo pipefail
+          test "$(git -C main rev-parse HEAD)" = "959b68c435e7ddfc21247cdb91fd71e4801a4f19"
+          cat transport/archive-* > /tmp/metrum-release.tar.gz
+          (cd transport && sha256sum --check archive.sha256)
+          python - <<'PY2'
+          import hashlib,json,pathlib,shutil,tarfile
+          from pathlib import Path
+          archive=Path('/tmp/metrum-release.tar.gz')
+          manifest=json.load(open('transport/release-manifest.json'))
+          assert hashlib.sha256(archive.read_bytes()).hexdigest()==manifest['archiveSha256']
+          dest=Path('/tmp/metrum-release')
+          dest.mkdir()
+          with tarfile.open(archive,'r:gz') as t:
+              for m in t.getmembers():
+                  assert not m.name.startswith('/') and '..' not in pathlib.PurePosixPath(m.name).parts and (m.isfile() or m.isdir())
+              t.extractall(dest,filter='data')
+          actual={str(x.relative_to(dest)):x for x in dest.rglob('*') if x.is_file()}
+          expected={x['path']:x for x in manifest['files']}
+          assert set(actual)==set(expected)
+          assert not any('review-blank' in x or 'review-sample' in x or x.startswith('source/') for x in actual)
+          for key,f in actual.items():
+              b=f.read_bytes(); item=expected[key]
+              assert len(b)==item['bytes'] and hashlib.sha256(b).hexdigest()==item['sha256'],key
+              q=Path('main')/key; q.parent.mkdir(parents=True,exist_ok=True); shutil.copy2(f,q)
+          print('Verified',len(actual),'files',sum(x['bytes'] for x in expected.values()),'bytes')
+          PY2
+          git -C main add -- README.md app.js core.js index.html style.css data/
+          git -C main -c user.name='serbian-literature' -c user.email='serbian-literature@users.noreply.github.com' commit -m 'Publish clearly labeled Metrum development preview (expert-review and audio gates open)'
+          git -C main push origin HEAD:main
