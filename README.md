@@ -1,9 +1,11 @@
-# Metrum — razvojni pregled / development preview
+# Metrum
+
+**Razvojna verzija · Development version**
 
 Metrum — statistika i analiza srpskog stiha.
 
-Ovo je razvojni prikaz, ne prva stručna verzija. 19.280 izvorni položaj stiha; 19.002 automatska predloga; 0 stručnih potvrda; 0 odobrenih snimaka. P1 uslovi još nisu ispunjeni.
+19.280 izvornih položaja stiha; 19.002 automatske procene. Oznake slogova i podaci iz leksikona nisu stručne potvrde.
 
-This is a development preview, not the first scholarly release. 19,280 exact source verse positions; 19,002 automatic candidates; zero expert confirmations and zero approved recordings. P1 requirements remain outstanding.
+19,280 source verse positions; 19,002 automatic estimates. Syllabification and lexicon lookups are not expert confirmations.
 
-Read source/edition and rights information on individual poem records. GENS/Poesia source version IDs and links are retained. Candidate syllabification and lexicon lookups are not expert analysis. Source excerpts are from historical works and credited source editions, with Serbian Wikisource contributors CC BY-SA 4.0 where applicable.
+Read source/edition and rights information on individual poem records. GENS/Poesia source version IDs and links are retained. Source excerpts are credited to their editions, with Serbian Wikisource contributors CC BY-SA 4.0 where applicable.
