@@ -24,7 +24,7 @@ function dataResponse(file,version=manifest.version){
 }
 function readingURL(p,l){
  const id=p.source==='poesia'?(p.poesiaId||p.id.split(':')[1]):p.id.split(':')[1];
- if(p.source==='poesia'){let q=new URLSearchParams({source:p.version});if(l)q.set('lineNumber',String(l.sourceLine||l.position));return '/poesia/?lang='+lang+'#pesma/'+encodeURIComponent(id)+'?'+q}
+ if(p.source==='poesia'){let q=new URLSearchParams({source:p.version});if(l)q.set('line',l.id.slice(p.version.length+1));return '/poesia/?lang='+lang+'#pesma/'+encodeURIComponent(id)+'?'+q}
  return '/gens/?lang='+lang+'#delo/'+encodeURIComponent(id)+(l?'/'+(l.sourceLine||l.position):'')
 }
 let splitRows=[],splitTitle='',splitLimit=50,splitFrom=null;
@@ -56,13 +56,16 @@ async function loadCorpus(attempt=0){
  const m=await dataResponse('manifest.json','fresh-'+Date.now()).then(r=>r.json());
  if(!m.version||!Array.isArray(m.shards))throw Error('Invalid corpus manifest');
  const stamp=m.version+(attempt?'-retry-'+Date.now():'');
- const [p,a,shards]=await Promise.all([dataResponse('poems.json',stamp).then(r=>r.json()),dataResponse('line-aliases.json',stamp).then(r=>r.json()),Promise.all(m.shards.map(x=>dataResponse(x,stamp).then(r=>r.json()).then(decodeVerseIndex)))]);
+ const [p,a,shards,layout]=await Promise.all([dataResponse('poems.json',stamp).then(r=>r.json()),dataResponse('line-aliases.json',stamp).then(r=>r.json()),Promise.all(m.shards.map(x=>dataResponse(x,stamp).then(r=>r.json()).then(decodeVerseIndex))),dataResponse('verse-layout.json',stamp).then(r=>r.json())]);
  const l=shards.flat(),parents=new Map(p.map(v=>[v.id,v])),records=new Map(l.map(v=>[v.id,v]));
  if(a.version!==m.version||p.length!==m.poems||l.length!==m.lines||parents.size!==p.length||records.size!==l.length||l.some(x=>!parents.has(x.poem))){
   if(!attempt)return loadCorpus(1);
   throw Error('Corpus snapshot mismatch');
  }
- lineAliases=a;poems=p;lines=l;manifest=m;byP=parents;byL=records;
+ const corrected=MetrumVerseLayout.apply(p,l,a,layout,M);
+ const measured=corrected.lines.filter(x=>x.a.n!==null).length;
+ if(m.analytical&&(corrected.lines.length!==m.analytical.lines||measured!==m.analytical.measured||corrected.removed!==m.analytical.removed))throw Error('Editorial layout snapshot mismatch');
+ lineAliases=corrected.aliases;poems=p;lines=corrected.lines;manifest={...m,lines:lines.length,measured};byP=parents;byL=new Map(lines.map(v=>[v.id,v]));
  for(let x of lines){let q=byP.get(x.poem);x.personKey=q.category==='authored'?q.author:'collection:'+q.collection}
  render();
 }
