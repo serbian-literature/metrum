@@ -1401,6 +1401,26 @@
      "evidence": "Source-attested paratext in sibling version of the identical source SHA-256."
     }
    ]
+  },
+  "PV-23991-f8de962a8c685574": {
+   "work": "PW-ws-23991",
+   "source_sha256": "15b68f9bcc50ffdf4f4de847fd5412197fd11ea644746faa57e8a6610ffdeba2",
+   "text_sha256": "f8de962a8c6855745df62269536852e513b16a6beb19c67ede497a352ef6fa2c",
+   "source_url": "https://sr.wikisource.org/w/index.php?title=%D0%9F%D0%B5%D1%81%D0%BC%D0%B0_(%D0%92%D0%BB%D0%B0%D0%B4%D0%B8%D1%81%D0%BB%D0%B0%D0%B2_%D0%9F%D0%B5%D1%82%D0%BA%D0%BE%D0%B2%D0%B8%D1%9B_%D0%94%D0%B8%D1%81)&oldid=56676",
+   "edits": [
+    {
+     "type": "join",
+     "raw_ids": [
+      "PV-23991-57b0e6247210fced-l031",
+      "PV-23991-57b0e6247210fced-l032"
+     ],
+     "texts": [
+      "Над њим ваздух, паран криком, као да је смех",
+      "сирене."
+     ],
+     "evidence": "Physical wrap confirmed by dominant 16-syllable metre, rhyme мене/сирене and structure of eight quatrains. Exact 2003 edition witness retained."
+    }
+   ]
   }
  }
 }
