@@ -57,6 +57,7 @@ async function loadCorpus(attempt=0){
  if(!m.version||!Array.isArray(m.shards))throw Error('Invalid corpus manifest');
  const stamp=m.version+(attempt?'-retry-'+Date.now():'');
  const [p,a,shards,layout]=await Promise.all([dataResponse('poems.json',stamp).then(r=>r.json()),dataResponse('line-aliases.json',stamp).then(r=>r.json()),Promise.all(m.shards.map(x=>dataResponse(x,stamp).then(r=>r.json()).then(decodeVerseIndex))),dataResponse('verse-layout.json',stamp).then(r=>r.json())]);
+ for(const v of p)if(v.author==='PA-acta-c3e26f43a6de')v.authorName='Јелена Ј. Димитријевић';
  const l=shards.flat(),parents=new Map(p.map(v=>[v.id,v])),records=new Map(l.map(v=>[v.id,v]));
  if(a.version!==m.version||p.length!==m.poems||l.length!==m.lines||parents.size!==p.length||records.size!==l.length||l.some(x=>!parents.has(x.poem))){
   if(!attempt)return loadCorpus(1);
