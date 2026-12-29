@@ -17,10 +17,12 @@ function table(head,rows){return '<div class="table"><table><thead><tr>'+head.ma
 function csv(rows,filename){const b=new Blob([rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\n')],{type:'text/csv;charset=utf-8'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=filename;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
 function exports(){return '<div class="actions">'+btn('Извоз CSV','Export CSV','csv')+btn('Извоз SVG','Export SVG','svg')+'</div>'}
 function bindExport(){if($('#csv'))$('#csv').onclick=()=>csv([['version',manifest.version],...exportRows],'metrum.csv');if($('#svg'))$('#svg').onclick=()=>{const rows=exportRows.slice(0,40),h=40+rows.length*24,v='<svg xmlns="http://www.w3.org/2000/svg" width="960" height="'+h+'"><rect width="100%" height="100%" fill="white"/>'+rows.map((r,i)=>'<text x="10" y="'+(25+i*24)+'" font-size="14">'+esc(r.join(' · '))+'</text>').join('')+'</svg>',a=document.createElement('a');a.href=URL.createObjectURL(new Blob([v],{type:'image/svg+xml'}));a.download='metrum.svg';a.click()}}
-// Always fetch the live manifest, then tie all data requests to that corpus snapshot.
+// Keep the live manifest and mismatch retries network-fresh; versioned corpus
+// resources may use normal HTTP caching (the host still controls freshness).
+function snapshotCache(stamp){return stamp.startsWith('fresh-')||stamp.includes('-retry-')?'no-store':'default'}
 function dataResponse(file,version=manifest.version){
  const stamp=version||('fresh-'+Date.now());
- return fetch('data/'+file+'?v='+encodeURIComponent(stamp),{cache:'no-store'}).then(r=>{if(!r.ok)throw Error('Data request failed: '+file);return r});
+ return fetch('data/'+file+'?v='+encodeURIComponent(stamp),{cache:snapshotCache(stamp)}).then(r=>{if(!r.ok)throw Error('Data request failed: '+file);return r});
 }
 function readingURL(p,l){
  const id=p.source==='poesia'?(p.poesiaId||p.id.split(':')[1]):p.id.split(':')[1];
@@ -77,7 +79,7 @@ async function loadCorpus(attempt=0){
  const m=await dataResponse('manifest.json','fresh-'+Date.now()).then(r=>r.json());
  if(!m.version||!Array.isArray(m.shards))throw Error('Invalid corpus manifest');
  const stamp=m.version+(m.analytical?.revision?'-'+m.analytical.revision:'')+(attempt?'-retry-'+Date.now():'');
- const [p,a,shards,layout,colls]=await Promise.all([dataResponse('poems.json',stamp).then(r=>r.json()),dataResponse('line-aliases.json',stamp).then(r=>r.json()),Promise.all(m.shards.map(x=>dataResponse(x,stamp).then(r=>r.json()).then(decodeVerseIndex))),dataResponse('verse-layout.json',stamp).then(r=>r.json()),fetch('collection-labels.json?v=walkthrough1').then(r=>r.json()).catch(()=>({}))]);collectionNames=colls.names||{};collectionMembership=colls.members||{};
+ const [p,a,shards,layout,colls]=await Promise.all([dataResponse('poems.json',stamp).then(r=>r.json()),dataResponse('line-aliases.json',stamp).then(r=>r.json()),Promise.all(m.shards.map(x=>dataResponse(x,stamp).then(r=>r.json()).then(decodeVerseIndex))),dataResponse('verse-layout.json',stamp).then(r=>r.json()),fetch('collection-labels.json?v='+encodeURIComponent(stamp),{cache:snapshotCache(stamp)}).then(r=>r.json()).catch(()=>({}))]);collectionNames=colls.names||{};collectionMembership=colls.members||{};
  for(const v of p)if(v.author==='PA-acta-c3e26f43a6de')v.authorName='Јелена Ј. Димитријевић';
  const l=shards.flat(),parents=new Map(p.map(v=>[v.id,v])),records=new Map(l.map(v=>[v.id,v]));
  if(a.version!==m.version||p.length!==m.poems||l.length!==m.lines||parents.size!==p.length||records.size!==l.length||l.some(x=>!parents.has(x.poem))){
